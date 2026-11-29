@@ -78,11 +78,10 @@ const doctorSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
-doctorSchema.pre("validate", function (next) {
+doctorSchema.pre("validate", function () {
     if (this._specialization && !this.sepecialization) {
         this.sepecialization = this._specialization;
     }
-    next();
 });
 
 doctorSchema.virtual("specialization")
