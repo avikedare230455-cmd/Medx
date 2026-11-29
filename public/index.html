@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medx - Healthcare & Clinic Management Portal</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230284c7'><path d='M19 10.5V8a2 2 0 0 0-2-2h-3V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2.5l4 3.5V7l-4 3.5z'/></svg>">
+</head>
+<body>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="nav-brand" onclick="app.switchTab('dashboard')">
+      <div class="brand-icon">⚕</div>
+      <div>
+        <span>Medx</span>
+        <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted); margin-left: 0.25rem;">HealthPortal</span>
+      </div>
+    </div>
+
+    <div class="nav-status">
+      <span class="status-dot" id="server-status-dot"></span>
+      <span id="server-status-text">Checking server...</span>
+    </div>
+
+    <div class="nav-actions">
+      <!-- Quick Demo Switcher (Helps User test roles immediately) -->
+      <div id="demo-login-bar" style="display: flex; gap: 0.4rem; align-items: center;">
+        <span style="font-size: 0.75rem; color: var(--text-muted);">Quick Login:</span>
+        <button class="btn btn-secondary btn-sm" onclick="auth.quickLogin('admin@example.com', 'admin123')">Admin</button>
+        <button class="btn btn-secondary btn-sm" onclick="auth.quickLogin('reception@medx.com', 'reception123')">Receptionist</button>
+        <button class="btn btn-secondary btn-sm" onclick="auth.quickLogin('patient@medx.com', 'patient123')">Patient</button>
+      </div>
+
+      <!-- User Menu -->
+      <div id="user-nav-container" class="user-menu" style="display: none;">
+        <span class="role-badge" id="nav-user-role">Role</span>
+        <span id="nav-user-name" style="font-weight: 600; font-size: 0.9rem;">User</span>
+        <button class="btn btn-secondary btn-sm" onclick="auth.openProfileModal()">Profile</button>
+        <button class="btn btn-danger btn-sm" onclick="auth.logout()">Sign Out</button>
+      </div>
+
+      <button id="btn-open-login" class="btn btn-primary btn-sm" onclick="auth.openAuthModal()">Sign In / Register</button>
+    </div>
+  </header>
+
+  <!-- App Body Layout -->
+  <div class="app-container">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-heading">Navigation</div>
+      <a class="nav-link active" data-tab="dashboard" onclick="app.switchTab('dashboard')">
+        <span>📊</span> Dashboard
+      </a>
+      <a class="nav-link" data-tab="doctors" onclick="app.switchTab('doctors')">
+        <span>👨‍⚕️</span> Doctors Directory
+      </a>
+      <a class="nav-link" data-tab="bookings" onclick="app.switchTab('bookings')">
+        <span>📅</span> Appointments
+      </a>
+      <a class="nav-link" data-tab="visits" onclick="app.switchTab('visits')">
+        <span>🏥</span> Patient Visits & Rx
+      </a>
+      <a class="nav-link" data-tab="tests" onclick="app.switchTab('tests')">
+        <span>🧪</span> Lab Tests & Reports
+      </a>
+      <a class="nav-link admin-only" data-tab="users" onclick="app.switchTab('users')" style="display: none;">
+        <span>👥</span> User Management
+      </a>
+
+      <div style="margin-top: auto; padding: 1rem 0.5rem; font-size: 0.78rem; color: var(--text-muted); border-top: 1px solid var(--border);">
+        <strong>Medx API v1.0.0</strong><br>
+        Express 5 & MongoDB
+      </div>
+    </aside>
+
+    <!-- Main Dynamic Content Area -->
+    <main class="main-content">
+      
+      <!-- TAB 1: DASHBOARD -->
+      <section id="view-dashboard" class="tab-view">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Healthcare Dashboard</h2>
+            <p class="section-subtitle">Real-time overview of clinic activity, appointments, and medical records</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-primary" onclick="bookings.openBookingModal()">+ Book Appointment</button>
+            <button class="btn btn-secondary admin-only" onclick="doctors.openDoctorModal()" style="display: none;">+ Add Doctor</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">👨‍⚕️</div>
+            <div class="stat-info">
+              <h4>Active Doctors</h4>
+              <div class="stat-value" id="stat-doctors">-</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">📅</div>
+            <div class="stat-info">
+              <h4>Upcoming Bookings</h4>
+              <div class="stat-value" id="stat-bookings">-</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">🏥</div>
+            <div class="stat-info">
+              <h4>Completed Visits</h4>
+              <div class="stat-value" id="stat-visits">-</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon purple">🧪</div>
+            <div class="stat-info">
+              <h4>Medical Lab Tests</h4>
+              <div class="stat-value" id="stat-tests">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Appointments Card -->
+        <div class="table-card" style="margin-bottom: 2rem;">
+          <div class="modal-header" style="background: white;">
+            <h3>Recent Appointments</h3>
+            <button class="btn btn-secondary btn-sm" onclick="app.switchTab('bookings')">View All</button>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Patient</th>
+                  <th>Doctor</th>
+                  <th>Date & Time</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-bookings">
+                <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Loading recent appointments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DOCTORS -->
+      <section id="view-doctors" class="tab-view" style="display: none;">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Doctors & Consultation Schedules</h2>
+            <p class="section-subtitle">Find medical specialists, consulting hours, and contact details</p>
+          </div>
+          <button class="btn btn-primary admin-only" onclick="doctors.openDoctorModal()" style="display: none;">+ Add New Doctor</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="doctor-search-input" class="search-input" placeholder="Search doctor by name or specialization..." oninput="doctors.loadDoctors()">
+          <select id="doctor-spec-filter" class="form-control" style="width: auto;" onchange="doctors.loadDoctors()">
+            <option value="">All Specializations</option>
+          </select>
+        </div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Doctor Name</th>
+                  <th>Specialization</th>
+                  <th>Timings</th>
+                  <th>Contact Email</th>
+                  <th>Mobile</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="doctors-table-body">
+                <tr><td colspan="6" style="text-align: center;">Loading doctors...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: APPOINTMENTS -->
+      <section id="view-bookings" class="tab-view" style="display: none;">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Appointment Bookings</h2>
+            <p class="section-subtitle">Schedule, track, confirm, reschedule, and manage clinic appointments</p>
+          </div>
+          <button class="btn btn-primary" onclick="bookings.openBookingModal()">+ Book New Appointment</button>
+        </div>
+
+        <div class="toolbar">
+          <select id="booking-status-filter" class="form-control" style="width: auto;" onchange="bookings.loadBookings()">
+            <option value="">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Visited">Visited</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          <input type="date" id="booking-date-filter" class="form-control" style="width: auto;" onchange="bookings.loadBookings()">
+          <button class="btn btn-secondary btn-sm" onclick="bookings.resetFilters()">Clear Filters</button>
+        </div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Patient</th>
+                  <th>Doctor</th>
+                  <th>Date & Time</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bookings-table-body">
+                <tr><td colspan="6" style="text-align: center;">Loading appointments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: VISITS & PRESCRIPTIONS -->
+      <section id="view-visits" class="tab-view" style="display: none;">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Patient Visits & Prescriptions</h2>
+            <p class="section-subtitle">Consultation check-ins, medical diagnoses, and drug prescriptions</p>
+          </div>
+          <button class="btn btn-primary staff-only" onclick="visits.openVisitModal()" style="display: none;">+ Check-in Patient Visit</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="visit-search-input" class="search-input" placeholder="Search patient name or mobile..." oninput="visits.loadVisits()">
+        </div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Patient Name</th>
+                  <th>Mobile</th>
+                  <th>Attending Doctor</th>
+                  <th>Visit Date & Time</th>
+                  <th>Medical History & Rx</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="visits-table-body">
+                <tr><td colspan="6" style="text-align: center;">Loading visits...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: LAB TESTS & REPORTS -->
+      <section id="view-tests" class="tab-view" style="display: none;">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Laboratory Tests & Medical Reports</h2>
+            <p class="section-subtitle">Diagnostic lab investigations and uploaded patient medical reports</p>
+          </div>
+          <button class="btn btn-primary staff-only" onclick="tests.openTestModal()" style="display: none;">+ Add Test & Upload Report</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="test-search-input" class="search-input" placeholder="Search test name..." oninput="tests.loadTests()">
+        </div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Test Name</th>
+                  <th>Test Date</th>
+                  <th>Diagnosis / Disease</th>
+                  <th>Report Attachment</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tests-table-body">
+                <tr><td colspan="5" style="text-align: center;">Loading tests...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: USER MANAGEMENT (Admin Only) -->
+      <section id="view-users" class="tab-view admin-only" style="display: none;">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">User Management</h2>
+            <p class="section-subtitle">Manage administrative, staff, and patient accounts, roles, and security access</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="user-search-input" class="search-input" placeholder="Search user by name, email, mobile..." oninput="users.loadUsers()">
+          <select id="user-role-filter" class="form-control" style="width: auto;" onchange="users.loadUsers()">
+            <option value="">All Roles</option>
+            <option value="Admin">Admin</option>
+            <option value="Receptionist">Receptionist</option>
+            <option value="Patient">Patient</option>
+          </select>
+        </div>
+
+        <div class="table-card">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Mobile</th>
+                  <th>Role</th>
+                  <th>Account Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                <tr><td colspan="6" style="text-align: center;">Loading users...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Authentication Modal -->
+  <div id="modal-auth" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="auth-modal-title">Sign In to Medx</h3>
+        <button class="modal-close" onclick="auth.closeAuthModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Switch tabs -->
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+          <button id="tab-login-btn" class="btn btn-secondary btn-sm" onclick="auth.showLoginTab()">Login</button>
+          <button id="tab-register-btn" class="btn btn-secondary btn-sm" onclick="auth.showRegisterTab()">Register Account</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="form-login" onsubmit="auth.handleLogin(event)">
+          <div class="form-group">
+            <label>Email or Mobile Number</label>
+            <input type="text" id="login-identifier" class="form-control" placeholder="e.g. admin@example.com or 1234567890" required>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Sign In</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" onsubmit="auth.handleRegister(event)" style="display: none;">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="reg-name" class="form-control" placeholder="John Doe" required>
+          </div>
+          <div class="form-group">
+            <label>Mobile Number</label>
+            <input type="text" id="reg-mobile" class="form-control" placeholder="9876543210" required>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="reg-email" class="form-control" placeholder="john@example.com" required>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="reg-password" class="form-control" placeholder="Minimum 6 characters" required>
+          </div>
+          <div class="form-group" id="reg-role-group" style="display: none;">
+            <label>Role</label>
+            <select id="reg-role" class="form-control">
+              <option value="Patient">Patient</option>
+              <option value="Receptionist">Receptionist</option>
+              <option value="Admin">Admin</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Doctor Add/Edit Modal -->
+  <div id="modal-doctor" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="doctor-modal-title">Add New Doctor</h3>
+        <button class="modal-close" onclick="doctors.closeDoctorModal()">✕</button>
+      </div>
+      <form id="form-doctor" onsubmit="doctors.saveDoctor(event)">
+        <div class="modal-body">
+          <input type="hidden" id="doc-id">
+          <div class="form-group">
+            <label>Doctor Name</label>
+            <input type="text" id="doc-name" class="form-control" placeholder="Dr. Gregory House" required>
+          </div>
+          <div class="form-group">
+            <label>Specialization</label>
+            <input type="text" id="doc-spec" class="form-control" placeholder="e.g. Cardiology, Pediatrics, Neurology" required>
+          </div>
+          <div class="form-group">
+            <label>Consultation Timings</label>
+            <input type="text" id="doc-timings" class="form-control" placeholder="e.g. Mon-Fri 09:00 AM - 01:00 PM" required>
+          </div>
+          <div class="form-group">
+            <label>Mobile Number</label>
+            <input type="text" id="doc-mobile" class="form-control" placeholder="9876543211" required>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="doc-email" class="form-control" placeholder="doctor@medx.com" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="doctors.closeDoctorModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Doctor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Appointment Booking Modal -->
+  <div id="modal-booking" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Book Clinic Appointment</h3>
+        <button class="modal-close" onclick="bookings.closeBookingModal()">✕</button>
+      </div>
+      <form id="form-booking" onsubmit="bookings.saveBooking(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Select Doctor</label>
+            <select id="book-doctor" class="form-control" required>
+              <option value="">-- Choose Doctor --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Appointment Date</label>
+            <input type="date" id="book-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Consultation Time Slot</label>
+            <select id="book-time" class="form-control" required>
+              <option value="">-- Choose Time --</option>
+              <option value="09:00 AM">09:00 AM</option>
+              <option value="09:30 AM">09:30 AM</option>
+              <option value="10:00 AM">10:00 AM</option>
+              <option value="10:30 AM">10:30 AM</option>
+              <option value="11:00 AM">11:00 AM</option>
+              <option value="11:30 AM">11:30 AM</option>
+              <option value="02:00 PM">02:00 PM</option>
+              <option value="02:30 PM">02:30 PM</option>
+              <option value="03:00 PM">03:00 PM</option>
+              <option value="03:30 PM">03:30 PM</option>
+              <option value="04:00 PM">04:00 PM</option>
+            </select>
+          </div>
+          <div class="form-group staff-only" id="book-patient-group" style="display: none;">
+            <label>Select Patient (Optional for Staff)</label>
+            <select id="book-patient" class="form-control">
+              <option value="">-- Self / Choose Patient --</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="bookings.closeBookingModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Confirm Appointment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Reschedule Modal -->
+  <div id="modal-reschedule" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Reschedule Appointment</h3>
+        <button class="modal-close" onclick="bookings.closeRescheduleModal()">✕</button>
+      </div>
+      <form id="form-reschedule" onsubmit="bookings.saveReschedule(event)">
+        <div class="modal-body">
+          <input type="hidden" id="reschedule-id">
+          <div class="form-group">
+            <label>New Date</label>
+            <input type="date" id="reschedule-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>New Time Slot</label>
+            <select id="reschedule-time" class="form-control" required>
+              <option value="">-- Choose Slot --</option>
+              <option value="09:00 AM">09:00 AM</option>
+              <option value="10:00 AM">10:00 AM</option>
+              <option value="11:00 AM">11:00 AM</option>
+              <option value="02:00 PM">02:00 PM</option>
+              <option value="03:00 PM">03:00 PM</option>
+              <option value="04:00 PM">04:00 PM</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="bookings.closeRescheduleModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save New Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Visit Check-in Modal -->
+  <div id="modal-visit" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Check-in Patient Visit</h3>
+        <button class="modal-close" onclick="visits.closeVisitModal()">✕</button>
+      </div>
+      <form id="form-visit" onsubmit="visits.saveVisit(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Select Scheduled Appointment</label>
+            <select id="visit-booking-select" class="form-control" required onchange="visits.onBookingSelected()">
+              <option value="">-- Choose Appointment --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Patient Name</label>
+            <input type="text" id="visit-name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Patient Mobile</label>
+            <input type="text" id="visit-mobile" class="form-control" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="visits.closeVisitModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Complete Check-in</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Disease & Prescription Modal -->
+  <div id="modal-disease" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Add Diagnosis & Prescription</h3>
+        <button class="modal-close" onclick="visits.closeDiseaseModal()">✕</button>
+      </div>
+      <form id="form-disease" onsubmit="visits.saveDisease(event)">
+        <div class="modal-body">
+          <input type="hidden" id="disease-visit-id">
+          <div class="form-group">
+            <label>Diagnosed Disease / Condition</label>
+            <input type="text" id="disease-name" class="form-control" placeholder="e.g. Acute Pharyngitis" required>
+          </div>
+          <div class="form-group">
+            <label>Prescription & Dosage Instructions</label>
+            <textarea id="disease-prescription" class="form-control" rows="3" placeholder="e.g. Paracetamol 500mg TDS, Amoxicillin 500mg BD for 5 days" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="visits.closeDiseaseModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Prescription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Visit Detail & History Modal -->
+  <div id="modal-visit-detail" class="modal-backdrop">
+    <div class="modal-content" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3>Medical Consultation Record</h3>
+        <button class="modal-close" onclick="visits.closeDetailModal()">✕</button>
+      </div>
+      <div class="modal-body" id="visit-detail-body">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="visits.closeDetailModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Lab Test & Upload Modal -->
+  <div id="modal-test" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Record Lab Test & Upload Report</h3>
+        <button class="modal-close" onclick="tests.closeTestModal()">✕</button>
+      </div>
+      <form id="form-test" onsubmit="tests.saveTest(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Associated Diagnosis</label>
+            <select id="test-disease-select" class="form-control" required>
+              <option value="">-- Choose Visit Diagnosis --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Test Name</label>
+            <input type="text" id="test-name" class="form-control" placeholder="e.g. Complete Blood Count (CBC) or Chest X-Ray" required>
+          </div>
+          <div class="form-group">
+            <label>Test Date</label>
+            <input type="date" id="test-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Attach Report File (PDF or Image)</label>
+            <input type="file" id="test-file" class="form-control" accept=".pdf,image/*">
+            <small style="color: var(--text-muted); display: block; margin-top: 0.25rem;">Or provide report remarks/URL below if file is not available.</small>
+          </div>
+          <div class="form-group">
+            <label>Report Remarks / Findings</label>
+            <input type="text" id="test-remarks" class="form-control" placeholder="e.g. Normal sinus rhythm, hemoglobin 14.2 g/dL">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="tests.closeTestModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Upload & Save Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 9. User Profile Modal -->
+  <div id="modal-profile" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>User Profile & Settings</h3>
+        <button class="modal-close" onclick="auth.closeProfileModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-profile" onsubmit="auth.handleUpdateProfile(event)">
+          <h4 style="margin-bottom: 0.75rem;">Account Information</h4>
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="profile-name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Mobile Number</label>
+            <input type="text" id="profile-mobile" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" id="profile-email" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Update Profile</button>
+        </form>
+
+        <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border);">
+
+        <form id="form-password" onsubmit="auth.handleChangePassword(event)">
+          <h4 style="margin-bottom: 0.75rem;">Change Password</h4>
+          <div class="form-group">
+            <label>Current Password</label>
+            <input type="password" id="current-pass" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" id="new-pass" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-secondary btn-sm">Change Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/doctors.js"></script>
+  <script src="/js/bookings.js"></script>
+  <script src="/js/visits.js"></script>
+  <script src="/js/tests.js"></script>
+  <script src="/js/users.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
