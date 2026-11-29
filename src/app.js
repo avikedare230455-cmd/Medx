@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const fileUpload = require("express-fileupload");
+const fs = require("fs");
 const path = require("path");
 const config = require("./config/env");
 
@@ -19,6 +20,8 @@ const { successResponse, errorResponse } = require("./utils/response");
 
 const app = express();
 
+const publicDir = path.join(__dirname, "../public");
+
 // Global Middlewares
 app.use(cors());
 app.use(express.json());
@@ -35,11 +38,19 @@ app.use(
 // Serve static uploaded files (test reports, docs)
 app.use("/uploads", express.static(config.UPLOAD_DIR));
 
-// Root and Health Endpoints
+// Serve frontend static assets (CSS, JS, images)
+app.use(express.static(publicDir, { index: false }));
+
+// Root, Portal, and Health Endpoints
 app.get("/", (req, res) => {
+  const acceptsHtml = req.headers && req.headers.accept && req.headers.accept.includes("text/html");
+  if (acceptsHtml && fs.existsSync(path.join(publicDir, "index.html"))) {
+    return res.sendFile(path.join(publicDir, "index.html"));
+  }
   return successResponse(res, 200, "Medx Clinic & Healthcare Management API is running", {
     version: "1.0.0",
     documentation: "/api/health",
+    portal: "/portal",
     endpoints: {
       auth: "/api/auth",
       users: "/api/users",
@@ -50,6 +61,14 @@ app.get("/", (req, res) => {
       tests: "/api/tests",
     },
   });
+});
+
+app.get("/portal", (req, res) => {
+  const indexPath = path.join(publicDir, "index.html");
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+  return res.redirect("/");
 });
 
 app.get("/health", (req, res) => {
