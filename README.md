@@ -1,10 +1,20 @@
 # Medx - Healthcare & Clinic Management System
 
-Medx is a comprehensive backend RESTful API service built for medical clinics, healthcare facilities, and hospitals. It manages user roles (Admin, Receptionist, Patient), doctor schedules, appointment bookings with conflict detection, patient visits, medical diagnoses, prescriptions, and lab test reports with file uploads.
+Medx is a full-stack Healthcare & Clinic Management System featuring a backend RESTful API and a responsive Frontend Web Portal. It manages user roles (`Admin`, `Receptionist`, `Patient`), doctor consultation schedules, appointment bookings with conflict detection, patient check-in visits, clinical diagnoses, prescriptions, and laboratory test reports with document uploads.
 
 ---
 
 ## Features
+
+- **Interactive Frontend Web Portal**:
+  - Clean, responsive dashboard rendered directly by the Express server.
+  - Role-tailored dashboards and permission controls (`Admin`, `Receptionist`, `Patient`).
+  - Doctor directory with live specialization filter and search.
+  - Interactive appointment booking with doctor selection, date/time pickers, and real-time conflict handling.
+  - Consultation check-ins with diagnosis and prescription records.
+  - Lab test manager with drag-and-drop / file selector for PDF & image test reports.
+  - Admin user management with live account status toggle (`Active`, `Inactive`, `Blocked`) and role switcher.
+  - Quick Demo login buttons for instant evaluation.
 
 - **Authentication & RBAC (Role-Based Access Control)**:
   - Roles: `Admin`, `Receptionist`, `Patient`
@@ -48,8 +58,9 @@ Medx is a comprehensive backend RESTful API service built for medical clinics, h
 ## Tech Stack
 
 - **Runtime**: Node.js (v20+ / v22+)
-- **Framework**: Express 5
+- **Backend Framework**: Express 5
 - **Database**: MongoDB with Mongoose ODM
+- **Frontend**: Responsive Single Page Web App (HTML5, CSS3, ES6+ Modular JavaScript)
 - **Authentication**: JSON Web Tokens (`jsonwebtoken`) & `bcrypt`
 - **File Uploads**: `express-fileupload`
 - **Email Notifications**: `nodemailer`
@@ -66,6 +77,19 @@ Medx/
 ├── server.js                    # Server startup and database bootstrap
 ├── .env.example                 # Sample environment configuration
 ├── .gitignore                   # Git ignore rules
+├── public/                      # Frontend Web Portal
+│   ├── index.html               # Responsive portal shell and modal templates
+│   ├── css/
+│   │   └── styles.css           # Modern medical-grade CSS design system
+│   └── js/
+│       ├── api.js               # Unified API client & toast notifications
+│       ├── auth.js              # Authentication, profile & role permissions
+│       ├── doctors.js           # Doctor directory and CRUD
+│       ├── bookings.js          # Appointment scheduling & conflict handling
+│       ├── visits.js            # Patient check-ins & clinical prescriptions
+│       ├── tests.js             # Lab tests & document uploads
+│       ├── users.js             # Admin user management & access control
+│       └── app.js               # Application coordinator & stats dashboard
 ├── src/
 │   ├── app.js                   # Express application and route mounting
 │   ├── config/
@@ -98,7 +122,7 @@ Medx/
 │       ├── mailer.js            # Nodemailer integration & notifications
 │       └── response.js          # Unified response formatting
 ├── tests/
-│   └── medx.test.js             # Automated unit & integration test suite
+│   └── medx.test.js             # Automated unit & integration test suite (33 tests)
 └── uploads/
     └── reports/                 # Stored medical report files
 ```
@@ -146,14 +170,26 @@ Execute the native automated test suite:
 ```bash
 npm test
 ```
-All 31 unit, controller, model, middleware, and route integration tests will run.
+All 33 unit, controller, model, middleware, and route integration tests will run.
 
-### 5. Starting the Server
+### 5. Starting the Server & Accessing the Frontend
 Start the production server:
 ```bash
 npm start
 ```
 On boot, MongoDB connects and seeds the default administrator account (`admin@example.com` / `admin123`).
+
+- **Open the Web Portal**: Open your browser and navigate to:
+  ```text
+  http://localhost:3000/
+  ```
+  *(or `http://localhost:3000/portal`)*
+
+- **Quick Demo Evaluation Logins**:
+  - **Admin**: `admin@example.com` / `admin123` (Full clinic management, add doctors, manage roles)
+  - **Receptionist**: `reception@medx.com` / `reception123` (Patient check-in, bookings, prescriptions)
+  - **Patient**: `patient@medx.com` / `patient123` (Book appointments, view history & lab reports)
+  *(Quick-login buttons are also provided right on the top navbar of the portal!)*
 
 ---
 

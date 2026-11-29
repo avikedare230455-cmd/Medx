@@ -52,6 +52,11 @@ const createMockRes = (onEnd) => {
       if (typeof onEnd === "function") onEnd(this);
       return this;
     },
+    sendFile(filePath) {
+      this.filePath = filePath;
+      if (typeof onEnd === "function") onEnd(this);
+      return this;
+    },
     setHeader(name, value) {
       this.headers[name] = value;
     },
@@ -552,3 +557,28 @@ test("App Integration: Undefined route should return 404", async () => {
     app.handle(req, res);
   });
 });
+
+test("App Integration: Root '/' with HTML Accept header should serve index.html", async () => {
+  await new Promise((resolve) => {
+    const req = { method: "GET", url: "/", headers: { accept: "text/html,application/xhtml+xml" } };
+    const res = createMockRes((r) => {
+      assert.ok(r.filePath);
+      assert.ok(r.filePath.endsWith("index.html"));
+      resolve();
+    });
+    app.handle(req, res);
+  });
+});
+
+test("App Integration: '/portal' should serve frontend portal index.html", async () => {
+  await new Promise((resolve) => {
+    const req = { method: "GET", url: "/portal", headers: {} };
+    const res = createMockRes((r) => {
+      assert.ok(r.filePath);
+      assert.ok(r.filePath.endsWith("index.html"));
+      resolve();
+    });
+    app.handle(req, res);
+  });
+});
+
